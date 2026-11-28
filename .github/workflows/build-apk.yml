@@ -1,0 +1,45 @@
+name: Build Furry Launcher APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract project
+        run: |
+          mkdir extracted
+          unzip -q Furry_Launcher_Source_Corrected.zip -d extracted
+          cd extracted/FurryLauncher
+          sed -i 's/import android.app.Activity/import androidx.activity.ComponentActivity/' app/src/main/java/com/furry/launcher/MainActivity.kt
+          sed -i 's/: Activity()/: ComponentActivity()/' app/src/main/java/com/furry/launcher/MainActivity.kt
+
+      - name: Build APK
+        run: |
+          cd extracted/FurryLauncher
+          gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Furry-Launcher-APK
+          path: extracted/FurryLauncher/app/build/outputs/apk/debug/app-debug.apk
